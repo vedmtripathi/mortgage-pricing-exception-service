@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="nordic" data-view="modern">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mortgage Pricing Exception Service</title>
+  <style>
+    :root,
+    html[data-theme="nordic"] {
+      --bg: #f1f5fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafd;
+      --header-bg: linear-gradient(135deg, #0f1f38, #1c3a69);
+      --header-flat: #132238;
+      --border: #d8e1ee;
+      --text: #162231;
+      --muted: #5a677d;
+      --primary: #1f5eff;
+      --primary-hover: #1749cc;
+      --input-bg: #ffffff;
+      --ok-bg: #e7f6ec;
+      --ok-text: #146c37;
+      --warn-bg: #fff5df;
+      --warn-text: #8a5600;
+      --err-bg: #fdecec;
+      --err-text: #9f1d1d;
+      --shadow: 0 6px 18px rgba(15, 31, 56, 0.06);
+      --radius: 12px;
+    }
+    html[data-theme="midnight"] {
+      --bg: #0f141d;
+      --surface: #171f2b;
+      --surface-alt: #1d2736;
+      --header-bg: linear-gradient(135deg, #0b1018, #16243a);
+      --header-flat: #111824;
+      --border: #2b384d;
+      --text: #e6edf7;
+      --muted: #98a8c0;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --input-bg: #101620;
+      --ok-bg: #123624;
+      --ok-text: #7ae2a8;
+      --warn-bg: #3b2c0d;
+      --warn-text: #ffd166;
+      --err-bg: #3f181c;
+      --err-text: #ff9aa2;
+      --shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      --radius: 12px;
+    }
+    html[data-theme="emerald"] {
+      --bg: #f2f7f5;
+      --surface: #ffffff;
+      --surface-alt: #f5fbf8;
+      --header-bg: linear-gradient(135deg, #0d2f2b, #14544b);
+      --header-flat: #0f3833;
+      --border: #cfe2dc;
+      --text: #132623;
+      --muted: #4b6963;
+      --primary: #0f766e;
+      --primary-hover: #0b5d57;
+      --input-bg: #ffffff;
+      --ok-bg: #dff5ea;
+      --ok-text: #0f623d;
+      --warn-bg: #fff4da;
+      --warn-text: #855200;
+      --err-bg: #fdebec;
+      --err-text: #a11d24;
+      --shadow: 0 6px 18px rgba(13, 47, 43, 0.07);
+      --radius: 12px;
+    }
+
+    html[data-view="classic"] {
+      --radius: 4px;
+      --shadow: none;
+    }
+    html[data-view="classic"] header {
+      background: var(--header-flat);
+      padding: 10px 18px;
+      box-shadow: none;
+    }
+    html[data-view="classic"] .kpi-strip { display: none; }
+    html[data-view="classic"] .card { padding: 12px; }
+    html[data-view="classic"] th,
+    html[data-view="classic"] td { padding: 6px 8px; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 14px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    header {
+      background: var(--header-bg);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    header .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header a {
+      color: #cfe0ff;
+      text-decoration: none;
+      font-size: 13px;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    header a:hover { background: rgba(255, 255, 255, 0.14); text-decoration: none; color: #fff; }
+    .header-select {
+      width: auto;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      font-size: 12px;
+    }
+    .header-select option { background: #172235; color: #fff; }
+    main { max-width: 1240px; margin: 20px auto; padding: 0 16px 44px; display: grid; gap: 16px; }
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
+    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+    .card-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chevron {
+      font-size: 14px;
+      color: var(--muted);
+      transition: transform 0.18s ease;
+      display: inline-block;
+    }
+    .card.collapsed .chevron { transform: rotate(-90deg); }
+    .card-body { margin-top: 12px; }
+    .card.collapsed .card-body { display: none; }
+    .header-btn {
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .header-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    label { display: block; font-weight: 600; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+      background: var(--input-bg);
+      color: var(--text);
+    }
+    .row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+    .field { margin-bottom: 10px; flex: 1 1 160px; }
+    button {
+      padding: 7px 12px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
+    button.secondary:hover { filter: brightness(0.95); }
+    button.approve { background: #18794e; }
+    button.approve:hover { background: #12613e; }
+    button.decline { background: #c62828; }
+    button.decline:hover { background: #a11f1f; }
+    button.sm { padding: 4px 8px; font-size: 12px; }
+    .alert {
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      display: none;
+      white-space: pre-wrap;
+    }
+    .alert.show { display: block; }
+    .alert.success { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-text); }
+    .alert.error { background: var(--err-bg); color: var(--err-text); border-color: var(--err-text); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-PENDING { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-APPROVED { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-DECLINED { background: var(--err-bg); color: var(--err-text); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--surface-alt); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .inline-actions { display: flex; flex-direction: column; gap: 6px; min-width: 290px; }
+    .inline-group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+    .inline-group input { width: auto; min-width: 68px; padding: 4px 6px; font-size: 12px; }
+    .inline-group input.ver { width: 52px; min-width: 52px; }
+    .inline-group input.note { flex: 1 1 120px; }
+    .chat-box {
+      max-height: 210px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: var(--surface-alt);
+      display: grid;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Mortgage Pricing Exception Service</h1>
+    </div>
+    <div class="header-right">
+      <button type="button" class="header-btn" id="expandAllBtn">Expand All</button>
+      <button type="button" class="header-btn" id="collapseAllBtn">Collapse All</button>
+      <select id="viewSelect" class="header-select" title="Switch layout view">
+        <option value="modern">Modern View</option>
+        <option value="classic">Classic View</option>
+      </select>
+      <select id="themeSelect" class="header-select" title="Select color theme">
+        <option value="nordic">Nordic Slate</option>
+        <option value="midnight">Midnight Dark</option>
+        <option value="emerald">Emerald Ledger</option>
+      </select>
+      <select id="userSelect" class="header-select" title="Acting User (X-User-Id)" style="min-width:210px;"></select>
+      <a href="/runbook.html">Runbook &amp; Architecture</a>
+      <a href="/swagger-ui.html" target="_blank" rel="noopener">Swagger UI</a>
+      <a href="/h2-console" target="_blank" rel="noopener">H2 Console</a>
+    </div>
+  </header>
+
+  <main>
+    <div id="alertBox" class="alert" role="status"></div>
+
+    <section class="kpi-strip" aria-label="Request Summary">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Requests</div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pending Review</div>
+        <div class="kpi-value" id="kpiPending" style="color:var(--warn-text);">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Approved</div>
+        <div class="kpi-value" id="kpiApproved" style="color:var(--ok-text);">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Declined</div>
+        <div class="kpi-value" id="kpiDeclined" style="color:var(--err-text);">0</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Create Pricing Exception Request <span class="muted">RM only</span></h2>
+        <form id="createForm">
+          <div class="row">
+            <div class="field">
+              <label for="appSelect">Application</label>
+              <select id="appSelect" required></select>
+            </div>
+            <div class="field" style="max-width: 140px;">
+              <label for="discountInput">Discount (bps)</label>
+              <input id="discountInput" type="number" min="1" max="250" value="35" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="reasonInput">Reason</label>
+            <input id="reasonInput" type="text" maxlength="1000" placeholder="e.g. Retention offer matching competitor rate" required />
+          </div>
+          <div class="row">
+            <div class="field" style="margin-bottom:0;">
+              <label for="idemKeyInput">Idempotency-Key</label>
+              <input id="idemKeyInput" class="mono" type="text" required />
+            </div>
+            <button type="button" class="secondary" id="newIdemBtn">New Key</button>
+            <button type="submit">Create Request</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Downstream Approved Discount Lookup</h2>
+        <div class="row">
+          <div class="field" style="margin-bottom:0;">
+            <label for="lookupAppSelect">Application</label>
+            <select id="lookupAppSelect"></select>
+          </div>
+          <button type="button" id="lookupBtn">Check Approved Discount</button>
+        </div>
+        <div id="lookupResult" class="muted" style="margin-top:12px;">
+          Select an application and click "Check Approved Discount".
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>
+        <span>Pricing Exception Requests</span>
+        <span class="row" style="gap:8px;align-items:center;">
+          <select id="statusFilter" style="width:auto;font-weight:400;">
+            <option value="">All statuses</option>
+            <option value="PENDING">PENDING</option>
+            <option value="APPROVED">APPROVED</option>
+            <option value="DECLINED">DECLINED</option>
+          </select>
+          <button type="button" class="secondary sm" id="refreshBtn">Refresh</button>
+        </span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>App</th>
+              <th>Discount</th>
+              <th>Ver</th>
+              <th>Status</th>
+              <th>Reason &amp; Decision</th>
+              <th>Actions (RM Revise / Reviewer Decide / History)</th>
+            </tr>
+          </thead>
+          <tbody id="requestsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="advisoryCard" style="display:none;">
+      <h2>
+        <span>Policy-Grounded Advisory (Read-Only / Human-in-the-Loop) — <span id="advisoryReqId" class="mono"></span></span>
+        <button type="button" class="secondary sm" id="closeAdvisoryBtn">Close</button>
+      </h2>
+      <div id="advisoryBody"></div>
+    </section>
+
+    <section class="card" id="historyCard" style="display:none;">
+      <h2>
+        <span>Audit History — <span id="historyReqId" class="mono"></span></span>
+        <button type="button" class="secondary sm" id="closeHistoryBtn">Close</button>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Version</th>
+              <th>Discount</th>
+              <th>Actor</th>
+              <th>Role</th>
+              <th>Timestamp</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>Pricing Copilot (Read-Only Talk-Back &amp; Calendar Scheduler)</span>
+        <label style="margin:0;display:flex;align-items:center;gap:6px;font-weight:500;">
+          <input type="checkbox" id="talkBackToggle" checked style="width:auto;" />
+          Talk Back (Browser Speech)
+        </label>
+      </h2>
+      <div class="row" style="margin-bottom:10px;gap:6px;">
+        <button type="button" class="secondary sm" onclick="askPreset('What is pending?')">What is pending?</button>
+        <button type="button" class="secondary sm" onclick="askPreset('Advisory for APP-1001')">Advisory for APP-1001</button>
+        <button type="button" class="secondary sm" onclick="askPreset('Why was APP-1003 declined?')">Why was APP-1003 declined?</button>
+        <button type="button" class="secondary sm" onclick="askPreset('Schedule review for APP-1001')">Schedule review (.ics)</button>
+      </div>
+      <div id="chatLog" class="chat-box">
+        <div class="muted">Ask a question or click Mic to speak (zero external keys; read-only source-of-record answers).</div>
+      </div>
+      <form id="chatForm" class="row">
+        <div class="field" style="margin-bottom:0;">
+          <input id="chatInput" type="text" maxlength="500" placeholder="Ask about pending requests, advisory, declined reasons, or schedule a review..." required />
+        </div>
+        <button type="button" class="secondary" id="micBtn" title="Speak via browser Web Speech API">Mic</button>
+        <button type="submit">Ask</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const THEME_KEY = "pricing_ui_theme";
+    const VIEW_KEY = "pricing_ui_view";
+
+    const els = {
+      themeSelect: document.getElementById("themeSelect"),
+      viewSelect: document.getElementById("viewSelect"),
+      userSelect: document.getElementById("userSelect"),
+      appSelect: document.getElementById("appSelect"),
+      lookupAppSelect: document.getElementById("lookupAppSelect"),
+      discountInput: document.getElementById("discountInput"),
+      reasonInput: document.getElementById("reasonInput"),
+      idemKeyInput: document.getElementById("idemKeyInput"),
+      newIdemBtn: document.getElementById("newIdemBtn"),
+      createForm: document.getElementById("createForm"),
+      lookupBtn: document.getElementById("lookupBtn"),
+      lookupResult: document.getElementById("lookupResult"),
+      statusFilter: document.getElementById("statusFilter"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      requestsBody: document.getElementById("requestsBody"),
+      kpiTotal: document.getElementById("kpiTotal"),
+      kpiPending: document.getElementById("kpiPending"),
+      kpiApproved: document.getElementById("kpiApproved"),
+      kpiDeclined: document.getElementById("kpiDeclined"),
+      advisoryCard: document.getElementById("advisoryCard"),
+      advisoryReqId: document.getElementById("advisoryReqId"),
+      advisoryBody: document.getElementById("advisoryBody"),
+      closeAdvisoryBtn: document.getElementById("closeAdvisoryBtn"),
+      historyCard: document.getElementById("historyCard"),
+      historyReqId: document.getElementById("historyReqId"),
+      historyBody: document.getElementById("historyBody"),
+      closeHistoryBtn: document.getElementById("closeHistoryBtn"),
+      chatLog: document.getElementById("chatLog"),
+      chatForm: document.getElementById("chatForm"),
+      chatInput: document.getElementById("chatInput"),
+      micBtn: document.getElementById("micBtn"),
+      talkBackToggle: document.getElementById("talkBackToggle"),
+      alertBox: document.getElementById("alertBox")
+    };
+
+    function applyAppearance(theme, view) {
+      document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.setAttribute("data-view", view);
+      els.themeSelect.value = theme;
+      els.viewSelect.value = view;
+      localStorage.setItem(THEME_KEY, theme);
+      localStorage.setItem(VIEW_KEY, view);
+    }
+
+    function currentUserId() {
+      return els.userSelect.value;
+    }
+
+    function generateIdempotencyKey() {
+      if (window.crypto && crypto.randomUUID) {
+        return "req-" + crypto.randomUUID();
+      }
+      return "req-" + Date.now() + "-" + Math.random().toString(16).slice(2, 10);
+    }
+
+    function esc(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showAlert(kind, message) {
+      els.alertBox.className = "alert show " + kind;
+      els.alertBox.textContent = message;
+    }
+
+    function clearAlert() {
+      els.alertBox.className = "alert";
+      els.alertBox.textContent = "";
+    }
+
+    function formatProblem(status, payload) {
+      if (payload && typeof payload === "object") {
+        const title = payload.title || "Request Failed";
+        const detail = payload.detail || "Unexpected error";
+        const fieldErrors = Array.isArray(payload.errors) && payload.errors.length
+          ? "\n" + payload.errors.map(e => `- ${e.field}: ${e.message}`).join("\n")
+          : "";
+        return `${status} ${title}: ${detail}${fieldErrors}`;
+      }
+      return `HTTP ${status}: Request failed`;
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = new Headers(options.headers || {});
+      if (currentUserId()) {
+        headers.set("X-User-Id", currentUserId());
+      }
+      if (options.body && !headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/json");
+      }
+
+      const response = await fetch(url, { ...options, headers });
+      const text = await response.text();
+      let data = null;
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = { detail: text };
+        }
+      }
+      if (!response.ok) {
+        const err = new Error(formatProblem(response.status, data));
+        err.status = response.status;
+        err.problem = data;
+        throw err;
+      }
+      return data;
+    }
+
+    async function loadUsers() {
+      const users = await apiFetch("/api/v1/users");
+      els.userSelect.innerHTML = users
+        .map(u => `<option value="${esc(u.userId)}">${esc(u.userId)} (${esc(u.role)}) — ${esc(u.displayName)}</option>`)
+        .join("");
+    }
+
+    async function loadApplications() {
+      const apps = await apiFetch("/api/v1/applications");
+      const optionsHtml = apps
+        .map(a => `<option value="${esc(a.applicationId)}">${esc(a.applicationId)} — ${esc(a.applicantName)} (Base ${esc(a.baseRateBps)} bps)</option>`)
+        .join("");
+      els.appSelect.innerHTML = optionsHtml;
+      els.lookupAppSelect.innerHTML = optionsHtml;
+    }
+
+    async function loadRequests() {
+      const allItems = await apiFetch("/api/v1/pricing-exceptions");
+      els.kpiTotal.textContent = allItems.length;
+      els.kpiPending.textContent = allItems.filter(i => i.status === "PENDING").length;
+      els.kpiApproved.textContent = allItems.filter(i => i.status === "APPROVED").length;
+      els.kpiDeclined.textContent = allItems.filter(i => i.status === "DECLINED").length;
+
+      const filterStatus = els.statusFilter.value;
+      const items = filterStatus ? allItems.filter(i => i.status === filterStatus) : allItems;
+
+      if (!items.length) {
+        els.requestsBody.innerHTML = `<tr><td colspan="7" class="muted">No pricing exception requests found.</td></tr>`;
+        return;
+      }
+
+      els.requestsBody.innerHTML = items.map(item => {
+        const isPending = item.status === "PENDING";
+        const decisionInfo = item.decidedBy
+          ? `<div class="muted"><strong>${esc(item.status)}</strong> by ${esc(item.decidedBy)}: ${esc(item.decisionComment || "")}</div>`
+          : `<div class="muted">Created by ${esc(item.createdBy)}</div>`;
+
+        const mutationControls = isPending ? `
+          <div class="inline-group">
+            <input type="number" min="1" max="250" value="${esc(item.requestedDiscountBps)}" id="rev-bps-${esc(item.id)}" title="New discount bps" />
+            <input type="text" class="note" placeholder="Optional new reason" id="rev-reason-${esc(item.id)}" />
+            <input type="number" min="1" class="ver" value="${esc(item.version)}" id="rev-ver-${esc(item.id)}" title="expectedVersion" />
+            <button type="button" class="secondary sm" onclick="reviseRequest('${esc(item.id)}')">Revise (RM)</button>
+          </div>
+          <div class="inline-group">
+            <input type="text" class="note" placeholder="Decision comment" id="dec-comment-${esc(item.id)}" />
+            <input type="number" min="1" class="ver" value="${esc(item.version)}" id="dec-ver-${esc(item.id)}" title="expectedVersion" />
+            <button type="button" class="approve sm" onclick="decideRequest('${esc(item.id)}', 'APPROVED')">Approve</button>
+            <button type="button" class="decline sm" onclick="decideRequest('${esc(item.id)}', 'DECLINED')">Decline</button>
+          </div>
+        ` : `<span class="muted">Immutable (${esc(item.status)})</span>`;
+
+        return `
+          <tr>
+            <td class="mono" title="${esc(item.id)}">${esc(item.id.slice(0, 8))}…</td>
+            <td><strong>${esc(item.applicationId)}</strong></td>
+            <td><strong>${esc(item.requestedDiscountBps)} bps</strong></td>
+            <td class="mono">v${esc(item.version)}</td>
+            <td><span class="badge badge-${esc(item.status)}">${esc(item.status)}</span></td>
+            <td>
+              <div>${esc(item.reason)}</div>
+              ${decisionInfo}
+            </td>
+            <td>
+              <div class="inline-actions">
+                ${mutationControls}
+                <div class="inline-group">
+                  <button type="button" class="secondary sm" onclick="viewAdvisory('${esc(item.id)}')">Advisory</button>
+                  <button type="button" class="secondary sm" onclick="viewHistory('${esc(item.id)}')">View History</button>
+                  <button type="button" class="secondary sm" onclick="checkApproved('${esc(item.applicationId)}')">App Discount</button>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function reviseRequest(id) {
+      clearAlert();
+      const bps = Number(document.getElementById("rev-bps-" + id).value);
+      const reasonRaw = document.getElementById("rev-reason-" + id).value.trim();
+      const verRaw = document.getElementById("rev-ver-" + id).value;
+      const body = {
+        requestedDiscountBps: bps,
+        reason: reasonRaw ? reasonRaw : null,
+        expectedVersion: verRaw ? Number(verRaw) : null
+      };
+      try {
+        const updated = await apiFetch(`/api/v1/pricing-exceptions/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          body: JSON.stringify(body)
+        });
+        showAlert("success", `Revised ${updated.id} to ${updated.requestedDiscountBps} bps (version ${updated.version}).`);
+        await loadRequests();
+        if (els.historyCard.style.display !== "none" && els.historyReqId.textContent === id) {
+          await viewHistory(id);
+        }
+      } catch (err) {
+        showAlert("error", err.message);
+      }
+    }
+
+    async function decideRequest(id, decision) {
+      clearAlert();
+      const comment = document.getElementById("dec-comment-" + id).value.trim();
+      const verRaw = document.getElementById("dec-ver-" + id).value;
+      const body = {
+        decision,
+        expectedVersion: verRaw ? Number(verRaw) : null,
+        comment: comment || null
+      };
+      try {
+        const updated = await apiFetch(`/api/v1/pricing-exceptions/${encodeURIComponent(id)}/decision`, {
+          method: "POST",
+          body: JSON.stringify(body)
+        });
+        showAlert("success", `Request ${updated.id} ${updated.status} at version ${updated.version}.`);
+        await loadRequests();
+        if (els.historyCard.style.display !== "none" && els.historyReqId.textContent === id) {
+          await viewHistory(id);
+        }
+      } catch (err) {
+        showAlert("error", err.message);
+      }
+    }
+
+    async function viewAdvisory(id) {
+      clearAlert();
+      try {
+        const adv = await apiFetch(`/api/v1/pricing-exceptions/${encodeURIComponent(id)}/advisory`);
+        els.advisoryReqId.textContent = id;
+        els.advisoryBody.innerHTML = `
+          <div style="display:grid;gap:6px;">
+            <div><strong>Policy Band:</strong> <span class="mono">${esc(adv.policyBand)}</span> &nbsp;|&nbsp; <strong>Recommendation:</strong> <span class="mono">${esc(adv.recommendation)}</span></div>
+            <div><strong>Rates:</strong> Base ${esc(adv.baseRateBps)} bps - Discount ${esc(adv.requestedDiscountBps)} bps = <strong>${esc(adv.effectiveRateBps)} bps effective</strong></div>
+            <div><strong>Rationale:</strong> ${esc(adv.rationale)}</div>
+            <div class="muted">Read-only source-of-record assessment (advisoryOnly=${esc(adv.advisoryOnly)}, requiresHumanReviewer=${esc(adv.requiresHumanReviewer)}). Final decision still requires an authorised Reviewer and expectedVersion.</div>
+          </div>
+        `;
+        els.advisoryCard.style.display = "block";
+      } catch (err) {
+        showAlert("error", err.message);
+      }
+    }
+
+    async function viewHistory(id) {
+      clearAlert();
+      try {
+        const entries = await apiFetch(`/api/v1/pricing-exceptions/${encodeURIComponent(id)}/history`);
+        els.historyReqId.textContent = id;
+        els.historyBody.innerHTML = entries.map(e => `
+          <tr>
+            <td><strong>${esc(e.eventType)}</strong></td>
+            <td class="mono">v${esc(e.version)}</td>
+            <td>${esc(e.discountBps)} bps</td>
+            <td class="mono">${esc(e.actorId)}</td>
+            <td>${esc(e.actorRole)}</td>
+            <td class="mono">${esc(e.timestamp)}</td>
+            <td>${esc(e.notes)}</td>
+          </tr>
+        `).join("");
+        els.historyCard.style.display = "block";
+      } catch (err) {
+        showAlert("error", err.message);
+      }
+    }
+
+    async function checkApproved(applicationId) {
+      clearAlert();
+      if (applicationId) {
+        els.lookupAppSelect.value = applicationId;
+      }
+      const targetApp = els.lookupAppSelect.value;
+      try {
+        const res = await apiFetch(`/api/v1/applications/${encodeURIComponent(targetApp)}/approved-discount`);
+        els.lookupResult.innerHTML =
+          `<strong>${esc(res.applicationId)}</strong>: Approved discount is <strong>${esc(res.approvedDiscountBps)} bps</strong> ` +
+          `(Request <span class="mono">${esc(res.requestId)}</span>, decided by ${esc(res.decidedBy)} at <span class="mono">${esc(res.approvedAt)}</span>).`;
+      } catch (err) {
+        els.lookupResult.textContent = err.message;
+        showAlert("error", err.message);
+      }
+    }
+
+    els.createForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearAlert();
+      const body = {
+        applicationId: els.appSelect.value,
+        requestedDiscountBps: Number(els.discountInput.value),
+        reason: els.reasonInput.value.trim()
+      };
+      try {
+        const created = await apiFetch("/api/v1/pricing-exceptions", {
+          method: "POST",
+          headers: { "Idempotency-Key": els.idemKeyInput.value.trim() },
+          body: JSON.stringify(body)
+        });
+        showAlert("success", `Created request ${created.id} for ${created.applicationId} (${created.requestedDiscountBps} bps, v${created.version}).`);
+        els.reasonInput.value = "";
+        els.idemKeyInput.value = generateIdempotencyKey();
+        await loadRequests();
+      } catch (err) {
+        showAlert("error", err.message);
+      }
+    });
+
+    els.newIdemBtn.addEventListener("click", () => {
+      els.idemKeyInput.value = generateIdempotencyKey();
+    });
+    els.lookupBtn.addEventListener("click", () => checkApproved());
+    els.refreshBtn.addEventListener("click", () => { clearAlert(); loadRequests().catch(e => showAlert("error", e.message)); });
+    els.statusFilter.addEventListener("change", () => loadRequests().catch(e => showAlert("error", e.message)));
+    els.userSelect.addEventListener("change", () => {
+      clearAlert();
+      loadRequests().catch(e => showAlert("error", e.message));
+    });
+    els.themeSelect.addEventListener("change", () => applyAppearance(els.themeSelect.value, els.viewSelect.value));
+    els.viewSelect.addEventListener("change", () => applyAppearance(els.themeSelect.value, els.viewSelect.value));
+    els.closeAdvisoryBtn.addEventListener("click", () => {
+      els.advisoryCard.style.display = "none";
+    });
+    els.closeHistoryBtn.addEventListener("click", () => {
+      els.historyCard.style.display = "none";
+    });
+
+    function speakText(text) {
+      if (!els.talkBackToggle.checked || !("speechSynthesis" in window)) {
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 1.02;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    async function downloadCalendar(calendarUrl) {
+      try {
+        const headers = new Headers();
+        if (currentUserId()) {
+          headers.set("X-User-Id", currentUserId());
+        }
+        const response = await fetch(calendarUrl, { headers });
+        if (!response.ok) {
+          throw new Error(`Calendar download failed (HTTP ${response.status})`);
+        }
+        const appParam = new URL(calendarUrl, window.location.origin).searchParams.get("applicationId") || "review";
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `pricing-review-${appParam}.ics`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        showAlert("error", err.message);
+      }
+    }
+
+    function appendChat(roleLabel, text, calendarUrl) {
+      const entry = document.createElement("div");
+      const strong = document.createElement("strong");
+      strong.textContent = roleLabel + ": ";
+      entry.appendChild(strong);
+      entry.appendChild(document.createTextNode(text));
+      if (calendarUrl) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "secondary sm";
+        btn.style.marginLeft = "8px";
+        btn.textContent = "Download Calendar (.ics)";
+        btn.addEventListener("click", () => downloadCalendar(calendarUrl));
+        entry.appendChild(btn);
+      }
+      els.chatLog.appendChild(entry);
+      els.chatLog.scrollTop = els.chatLog.scrollHeight;
+    }
+
+    async function sendChatQuery(queryText) {
+      clearAlert();
+      appendChat("You", queryText);
+      try {
+        const res = await apiFetch("/api/v1/assistant/query", {
+          method: "POST",
+          body: JSON.stringify({ query: queryText, applicationId: els.appSelect.value || null })
+        });
+        appendChat("Copilot", res.answer, res.calendarUrl);
+        speakText(res.answer);
+      } catch (err) {
+        showAlert("error", err.message);
+      }
+    }
+
+    function askPreset(text) {
+      els.chatInput.value = text;
+      sendChatQuery(text);
+    }
+
+    els.chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = els.chatInput.value.trim();
+      if (!text) return;
+      els.chatInput.value = "";
+      sendChatQuery(text);
+    });
+
+    els.micBtn.addEventListener("click", () => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showAlert("error", "Browser speech recognition is not supported here. Please type your question.");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      els.micBtn.textContent = "Listening...";
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        els.chatInput.value = transcript;
+        sendChatQuery(transcript);
+      };
+      recognition.onerror = () => {
+        showAlert("error", "Could not capture voice input. Check microphone permission or type instead.");
+      };
+      recognition.onend = () => {
+        els.micBtn.textContent = "Mic";
+      };
+      recognition.start();
+    });
+
+    function initCollapsibleCards() {
+      const setCollapsed = (card, collapsed) => {
+        card.classList.toggle("collapsed", collapsed);
+        const toggle = card.querySelector(".card-toggle");
+        if (toggle) toggle.setAttribute("aria-expanded", String(!collapsed));
+      };
+
+      document.querySelectorAll("section.card").forEach(card => {
+        const heading = card.querySelector(":scope > h2");
+        if (!heading) return;
+        const toggle = document.createElement("div");
+        toggle.className = "card-toggle";
+        toggle.setAttribute("role", "button");
+        toggle.setAttribute("tabindex", "0");
+        toggle.setAttribute("aria-expanded", "true");
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+        while (heading.nextSibling) {
+          body.appendChild(heading.nextSibling);
+        }
+
+        const chevron = document.createElement("span");
+        chevron.className = "chevron";
+        chevron.textContent = "▾";
+
+        card.insertBefore(toggle, heading);
+        toggle.appendChild(heading);
+        toggle.appendChild(chevron);
+        card.appendChild(body);
+
+        toggle.addEventListener("click", (e) => {
+          if (e.target.closest("button, select, input, a, label")) return;
+          setCollapsed(card, !card.classList.contains("collapsed"));
+        });
+        toggle.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setCollapsed(card, !card.classList.contains("collapsed"));
+          }
+        });
+      });
+
+      document.getElementById("expandAllBtn").addEventListener("click", () => {
+        document.querySelectorAll("section.card").forEach(c => setCollapsed(c, false));
+      });
+      document.getElementById("collapseAllBtn").addEventListener("click", () => {
+        document.querySelectorAll("section.card").forEach(c => setCollapsed(c, true));
+      });
+    }
+
+    (async function init() {
+      initCollapsibleCards();
+      applyAppearance(
+        localStorage.getItem(THEME_KEY) || "nordic",
+        localStorage.getItem(VIEW_KEY) || "modern"
+      );
+      els.idemKeyInput.value = generateIdempotencyKey();
+      try {
+        await loadUsers();
+        await loadApplications();
+        await loadRequests();
+      } catch (err) {
+        showAlert("error", err.message);
+      }
+    })();
+  </script>
+</body>
+</html>

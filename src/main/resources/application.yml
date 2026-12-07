@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: mortgage-pricing-exception-service
+  config:
+    import:
+      - optional:file:./gitops/config/base/pricing-config.yml
+      - optional:file:./gitops/config/environments/${APP_ENV:local}/pricing-config.yml
+      - optional:file:${GITOPS_CONFIG_FILE:/config/pricing-config.yml}
+  datasource:
+    url: jdbc:h2:mem:pricingdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: true
+  mvc:
+    problemdetails:
+      enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  pricing:
+    max-discount-bps: 250
+    standard-band-max-bps: 50
+    elevated-band-max-bps: 125
+
+server:
+  port: 8080

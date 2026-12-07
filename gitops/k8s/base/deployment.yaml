@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mortgage-pricing-exception-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mortgage-pricing-exception-service
+  template:
+    metadata:
+      labels:
+        app: mortgage-pricing-exception-service
+    spec:
+      containers:
+        - name: pricing-exception-service
+          image: mortgage-pricing-exception-service:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: GITOPS_CONFIG_FILE
+              value: /config/pricing-config.yml
+          volumeMounts:
+            - name: gitops-config
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: gitops-config
+          configMap:
+            name: pricing-exception-gitops-config

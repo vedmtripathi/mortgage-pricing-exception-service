@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Mortgage Pricing Exception Service — AWS Serverless deployment template
+  (API Gateway HTTP API + Java 21 Lambda with SnapStart + RDS PostgreSQL placeholders).
+
+Parameters:
+  DbUrl:
+    Type: String
+    Default: jdbc:postgresql://REPLACE_WITH_RDS_PROXY_ENDPOINT:5432/pricingdb
+    Description: JDBC URL for Amazon RDS PostgreSQL (recommended via RDS Proxy)
+  DbUsername:
+    Type: String
+    Default: REPLACE_WITH_DB_USERNAME
+    Description: PostgreSQL username (use Secrets Manager / SSM dynamic references in production)
+  DbPassword:
+    Type: String
+    NoEcho: true
+    Default: REPLACE_WITH_DB_PASSWORD
+    Description: PostgreSQL password placeholder (use Secrets Manager / SSM dynamic references in production)
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 1024
+    Runtime: java21
+
+Resources:
+  PricingExceptionHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+
+  PricingExceptionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: mortgage-pricing-exception-service
+      CodeUri: target/mortgage-pricing-exception-service-0.0.1-SNAPSHOT-lambda.jar
+      Handler: com.mortgage.pricing.lambda.StreamLambdaHandler::handleRequest
+      Runtime: java21
+      AutoPublishAlias: live
+      SnapStart:
+        ApplyOn: PublishedVersions
+      Environment:
+        Variables:
+          SPRING_PROFILES_ACTIVE: aws
+          SPRING_DATASOURCE_URL: !Ref DbUrl
+          SPRING_DATASOURCE_USERNAME: !Ref DbUsername
+          SPRING_DATASOURCE_PASSWORD: !Ref DbPassword
+      Events:
+        RootProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PricingExceptionHttpApi
+            Path: /
+            Method: ANY
+        CatchAllProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PricingExceptionHttpApi
+            Path: /{proxy+}
+            Method: ANY
+
+Outputs:
+  HttpApiUrl:
+    Description: Base URL of the API Gateway HTTP API endpoint
+    Value: !Sub "https://${PricingExceptionHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  LambdaFunctionArn:
+    Description: ARN of the Pricing Exception Lambda function
+    Value: !GetAtt PricingExceptionFunction.Arn

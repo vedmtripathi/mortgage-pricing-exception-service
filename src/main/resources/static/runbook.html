@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="nordic" data-view="modern">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Runbook &amp; Architecture — Mortgage Pricing Exception Service</title>
+  <style>
+    :root,
+    html[data-theme="nordic"] {
+      --bg: #f1f5fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafd;
+      --header-bg: linear-gradient(135deg, #0f1f38, #1c3a69);
+      --header-flat: #132238;
+      --hero-bg: linear-gradient(135deg, #13284a, #1d3c6e);
+      --border: #d8e1ee;
+      --text: #162231;
+      --muted: #5a677d;
+      --accent: #1f5eff;
+      --code-bg: #eef3fa;
+      --ok-bg: #e7f6ec;
+      --ok-text: #146c37;
+      --warn-bg: #fff5df;
+      --warn-text: #8a5600;
+      --err-bg: #fdecec;
+      --err-text: #9f1d1d;
+      --shadow: 0 6px 18px rgba(15, 31, 56, 0.06);
+      --radius: 12px;
+    }
+    html[data-theme="midnight"] {
+      --bg: #0f141d;
+      --surface: #171f2b;
+      --surface-alt: #1d2736;
+      --header-bg: linear-gradient(135deg, #0b1018, #16243a);
+      --header-flat: #111824;
+      --hero-bg: linear-gradient(135deg, #121c2c, #1f3352);
+      --border: #2b384d;
+      --text: #e6edf7;
+      --muted: #98a8c0;
+      --accent: #3b82f6;
+      --code-bg: #111824;
+      --ok-bg: #123624;
+      --ok-text: #7ae2a8;
+      --warn-bg: #3b2c0d;
+      --warn-text: #ffd166;
+      --err-bg: #3f181c;
+      --err-text: #ff9aa2;
+      --shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      --radius: 12px;
+    }
+    html[data-theme="emerald"] {
+      --bg: #f2f7f5;
+      --surface: #ffffff;
+      --surface-alt: #f5fbf8;
+      --header-bg: linear-gradient(135deg, #0d2f2b, #14544b);
+      --header-flat: #0f3833;
+      --hero-bg: linear-gradient(135deg, #103934, #175c52);
+      --border: #cfe2dc;
+      --text: #132623;
+      --muted: #4b6963;
+      --accent: #0f766e;
+      --code-bg: #e7f2ee;
+      --ok-bg: #dff5ea;
+      --ok-text: #0f623d;
+      --warn-bg: #fff4da;
+      --warn-text: #855200;
+      --err-bg: #fdebec;
+      --err-text: #a11d24;
+      --shadow: 0 6px 18px rgba(13, 47, 43, 0.07);
+      --radius: 12px;
+    }
+
+    html[data-view="classic"] {
+      --radius: 4px;
+      --shadow: none;
+    }
+    html[data-view="classic"] header {
+      background: var(--header-flat);
+      padding: 10px 18px;
+      box-shadow: none;
+    }
+    html[data-view="classic"] .hero {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 14px;
+    }
+    html[data-view="classic"] .hero p { color: var(--muted); }
+    html[data-view="classic"] .pill {
+      background: var(--surface-alt);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    html[data-view="classic"] .card { padding: 14px; }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 14px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    header {
+      background: var(--header-bg);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    nav a {
+      color: #cfe0ff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 9px;
+      border-radius: 6px;
+    }
+    nav a:hover, nav a.active { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .header-select, .header-btn {
+      width: auto;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .header-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .header-select option { background: #172235; color: #fff; }
+    main {
+      max-width: 1240px;
+      margin: 22px auto;
+      padding: 0 16px 56px;
+      display: grid;
+      gap: 16px;
+    }
+    .hero {
+      background: var(--hero-bg);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 24px;
+      display: grid;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+    .hero h2 { margin: 0; font-size: 22px; }
+    .hero p { margin: 0; color: #d8e5ff; max-width: 880px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-toggle h3 {
+      margin: 0;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+    .chevron {
+      font-size: 14px;
+      color: var(--muted);
+      transition: transform 0.18s ease;
+      display: inline-block;
+    }
+    .card.collapsed .chevron { transform: rotate(-90deg); }
+    .card-body { margin-top: 14px; }
+    .card.collapsed .card-body { display: none; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .step-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--surface-alt);
+    }
+    .step-num {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      line-height: 24px;
+      text-align: center;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .napkin-frame {
+      background: #232528;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .napkin-frame img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+      display: block;
+      margin: 0 auto;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-alt); color: var(--muted); font-size: 12px; font-weight: 700; }
+    .mono, code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--code-bg);
+      color: var(--text);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    pre.cmd {
+      background: #0f1b2d;
+      color: #e4edf9;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      margin: 8px 0 0;
+    }
+    .mermaid-wrap {
+      background: #ffffff;
+      color: #182230;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-err { background: var(--err-bg); color: var(--err-text); }
+    .muted { color: var(--muted); font-size: 13px; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mortgage Pricing Exception Service — Runbook</h1>
+    <nav>
+      <button type="button" class="header-btn" id="expandAllBtn">Expand All</button>
+      <button type="button" class="header-btn" id="collapseAllBtn">Collapse All</button>
+      <select id="viewSelect" class="header-select" title="Switch layout view">
+        <option value="modern">Modern View</option>
+        <option value="classic">Classic View</option>
+      </select>
+      <select id="themeSelect" class="header-select" title="Select color theme">
+        <option value="nordic">Nordic Slate</option>
+        <option value="midnight">Midnight Dark</option>
+        <option value="emerald">Emerald Ledger</option>
+      </select>
+      <a href="/">Live Console</a>
+      <a href="/runbook.html" class="active">Runbook &amp; Architecture</a>
+      <a href="/swagger-ui.html" target="_blank" rel="noopener">Swagger UI</a>
+      <a href="/h2-console" target="_blank" rel="noopener">H2 Console</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h2>Operations Runbook, Architecture &amp; End-to-End Workflows</h2>
+      <p>
+        Specification-driven reference for creating, revising, reviewing, auditing, and advising on mortgage interest-rate discount exceptions
+        with retry-safe idempotency, optimistic version locking, GitOps-driven thresholds, and zero-build local execution. Click any section header to expand or collapse.
+      </p>
+      <div class="pill-row">
+        <span class="pill">Java 21 · Spring Boot 3.3.6</span>
+        <span class="pill">Flyway V1 + V2 · H2 / PostgreSQL</span>
+        <span class="pill">ProblemDetail (RFC 9457)</span>
+        <span class="pill">GitOps: spring.config.import</span>
+        <span class="pill">AWS SAM + Lambda SnapStart Ready</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+        <h3>Visual System Architecture (Napkin Diagram)</h3>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="napkin-frame">
+          <img src="images/pricing-architecture-napkin.png" alt="Mortgage Pricing Exception Service Architecture" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+        <h3>Login, Identity &amp; Role-Based Access Flow (<code>X-User-Id</code>)</h3>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <p class="muted" style="margin-top:0;">
+          For local and exercise execution without external identity providers, callers authenticate by sending the
+          <code>X-User-Id</code> HTTP header (resolved by <code>UserAuthService</code> against the Flyway-seeded <code>app_users</code> table).
+        </p>
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div class="step-card">
+            <div><span class="badge badge-ok">RM</span> <code>rm.anna</code> — Anna Lindqvist</div>
+            <p class="muted" style="margin:8px 0 0;">Can <strong>create</strong> requests (<code>POST</code>), <strong>revise</strong> while <code>PENDING</code> (<code>PUT</code>), and read all requests, history, advisory, and approved discounts.</p>
+          </div>
+          <div class="step-card">
+            <div><span class="badge badge-warn">REVIEWER</span> <code>reviewer.erik</code> — Erik Holm</div>
+            <p class="muted" style="margin:8px 0 0;">Can <strong>approve or decline</strong> <code>PENDING</code> requests (<code>POST .../decision</code> with <code>expectedVersion</code>) and read advisory, history, and discounts.</p>
+          </div>
+          <div class="step-card">
+            <div><span class="badge badge-err">INTERNAL</span> <code>viewer.sara</code> — Sara Berg</div>
+            <p class="muted" style="margin:8px 0 0;">Read-only internal workflow/audit user: inspects requests, append-only history, advisory, copilot Q&amp;A, and approved discounts. Mutation calls return <code>403</code>.</p>
+          </div>
+        </div>
+        <div class="mermaid-wrap">
+          <pre class="mermaid">
+flowchart LR
+    Req["Incoming HTTP Request"] --> Hdr{"X-User-Id present &amp; in app_users?"}
+    Hdr -- "No (missing or unknown)" --> U401["401 Unauthorized (ProblemDetail)"]
+    Hdr -- "Yes" --> Role{"Operation requires RM or REVIEWER?"}
+    Role -- "Role mismatch" --> F403["403 Forbidden (ProblemDetail)"]
+    Role -- "Authorized" --> Allow["Execute Service / Controller"]
+          </pre>
+        </div>
+        <p class="muted" style="margin:10px 0 0;">
+          <strong>Production Upgrade Path:</strong> Replace header lookup in <code>UserAuthService</code> with Spring Security OAuth2 Resource Server (JWT claims mapped to <code>RM</code>, <code>REVIEWER</code>, <code>INTERNAL</code>).
+        </p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+        <h3>End-to-End Swimlane Sequence (Actors &amp; System Components)</h3>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="mermaid-wrap">
+          <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor RM as RM (rm.anna)
+    participant API as REST API + UserAuthService
+    participant Core as PricingExceptionService
+    participant Adv as Advisory / Copilot (Read-Only)
+    participant DB as H2 / PostgreSQL (Flyway)
+    actor Rev as Reviewer (reviewer.erik)
+    actor Flow as Mortgage Workflow (viewer.sara)
+
+    RM->>API: POST /api/v1/pricing-exceptions (Idempotency-Key, APP-1001, 35 bps)
+    API->>Core: requireRole(RM) + SHA-256 payload check
+    Core->>DB: Save PENDING (v1) + CREATED history + idempotency_records
+    API-->>RM: 201 Created (Location + ETag "1")
+
+    RM->>API: PUT /api/v1/pricing-exceptions/{id} (55 bps, expectedVersion=1)
+    API->>Core: requireRole(RM) + verify status == PENDING
+    Core->>DB: Update discount=55, version=2 + REVISED history
+    API-->>RM: 200 OK (ETag "2")
+
+    Rev->>API: GET /api/v1/pricing-exceptions/{id}/advisory
+    API->>Adv: assess(id) using GitOps PricingProperties
+    Adv->>DB: Read-only query (application + decided precedents)
+    Adv-->>Rev: 200 OK (policyBand, effectiveRateBps, advisoryOnly=true)
+
+    alt Stale Version (expectedVersion=1)
+        Rev->>API: POST /decision (APPROVED, expectedVersion=1)
+        API-->>Rev: 409 Conflict (Stale review version)
+    else Current Version (expectedVersion=2)
+        Rev->>API: POST /decision (APPROVED, expectedVersion=2)
+        Core->>DB: Set APPROVED + decidedBy + decidedAt + APPROVED history
+        API-->>Rev: 200 OK (ETag "2")
+    end
+
+    Flow->>API: GET /api/v1/applications/APP-1001/approved-discount
+    API-->>Flow: 200 OK (approvedDiscountBps=55, requestId, decidedBy, approvedAt)
+          </pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+        <h3>Decision, Idempotency &amp; Concurrency Flowchart</h3>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="mermaid-wrap">
+          <pre class="mermaid">
+flowchart TD
+    Start(["API Request"]) --> Op{"Endpoint"}
+    Op -- "POST /pricing-exceptions" --> Idem{"Idempotency-Key in DB?"}
+    Idem -- "Yes + Hash Match" --> Replay["201 Created (Return Cached Response, 0 New Rows)"]
+    Idem -- "Yes + Hash Mismatch" --> C409a["409 Conflict (Payload Mismatch)"]
+    Idem -- "No" --> Create["Insert PENDING v1 + CREATED History"] --> C201["201 Created"]
+
+    Op -- "PUT revise / POST decision" --> Pend{"Status == PENDING?"}
+    Pend -- "No (APPROVED or DECLINED)" --> C409b["409 Conflict (Immutable Request)"]
+    Pend -- "Yes" --> Ver{"version == expectedVersion?"}
+    Ver -- "No" --> C409c["409 Conflict (Stale Version)"]
+    Ver -- "Yes" --> Apply["Commit Revision (v+1) or Decision + Append History"] --> Ok200["200 OK"]
+          </pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+        <h3>Architecture Choices: Modular Monolith, HTTP Clients &amp; Reactive Trade-Offs (ADR-004)</h3>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="step-card">
+            <strong>Why Modular Monolith Over Microservices Here</strong>
+            <p class="muted" style="margin:6px 0 0;">
+              <code>PricingExceptionService</code> updates <code>pricing_exception_requests</code>, <code>pricing_exception_history</code>, and <code>idempotency_records</code> inside one ACID <code>@Transactional</code> boundary.
+              Splitting into microservices now would add distributed Sagas/Outbox overhead with zero gain for local execution. Split only when AI/LLM inference scales independently, squads separate, or an enterprise IdP/compliance ledger is introduced.
+            </p>
+          </div>
+          <div class="step-card">
+            <strong>Sync Pull vs. Async Transactional Outbox</strong>
+            <p class="muted" style="margin:6px 0 0;">
+              This service makes <strong>no outbound HTTP calls</strong>; downstream workflows pull <code>GET /api/v1/applications/{id}/approved-discount</code> synchronously for authoritative read-your-writes consistency.
+              In production, pair Sync REST pull (final loan offer lock) with a <strong>Transactional Outbox</strong> publishing <code>PricingExceptionApproved</code> events to Kafka/EventBridge for decoupled caching and notifications.
+            </p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>HTTP Client Option</th><th>Programming Model</th><th>Recommendation for Java 21 + Spring Boot 3.3 + JPA</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>RestTemplate</code></td>
+                <td>Blocking, legacy template API</td>
+                <td><span class="badge badge-err">Avoid</span> In maintenance mode; superseded by <code>RestClient</code>.</td>
+              </tr>
+              <tr>
+                <td><code>RestClient</code> + Virtual Threads</td>
+                <td>Modern fluent blocking API (<code>spring.threads.virtual.enabled=true</code>)</td>
+                <td><span class="badge badge-ok">Recommended</span> Gives <code>WebClient</code>-style fluent API + high I/O concurrency with Java 21 Virtual Threads while staying 100% compatible with blocking JDBC/JPA.</td>
+              </tr>
+              <tr>
+                <td><code>WebClient</code> (WebFlux / Reactive)</td>
+                <td>Non-blocking reactive (<code>Mono</code> / <code>Flux</code>)</td>
+                <td><span class="badge badge-warn">Selective</span> Use only for end-to-end reactive stacks (R2DBC, SSE streaming, high-fanout API gateways); mixing WebFlux with blocking JPA negates reactive gains.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+        <h3>Future Scope: End-to-End Production-Grade Hardening</h3>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div class="step-card">
+            <strong>1. Rate Limiting &amp; Resilience</strong>
+            <p class="muted" style="margin:6px 0 0;">Token-bucket rate limiting (API Gateway usage plans / Redis Bucket4j / WAF) per client/IP on write routes, plus Resilience4j timeouts, retries, and circuit breakers on downstream dependencies.</p>
+          </div>
+          <div class="step-card">
+            <strong>2. OAuth2 / JWT Zero-Trust Security</strong>
+            <p class="muted" style="margin:6px 0 0;">Replace <code>X-User-Id</code> with Spring Security OAuth2 Resource Server (JWT claims mapped to <code>RM</code>, <code>REVIEWER</code>, <code>INTERNAL</code>) and mTLS / client credentials for service-to-service calls.</p>
+          </div>
+          <div class="step-card">
+            <strong>3. PostgreSQL &amp; Concurrency Guards</strong>
+            <p class="muted" style="margin:6px 0 0;">Flyway <code>V3</code> partial unique index <code>UNIQUE (application_id) WHERE status = 'APPROVED'</code>, plus TTL eviction and unique-constraint race handling on <code>idempotency_records</code>.</p>
+          </div>
+          <div class="step-card">
+            <strong>4. OpenTelemetry &amp; SRE Metrics</strong>
+            <p class="muted" style="margin:6px 0 0;">Distributed tracing (<code>traceparent</code>), structured JSON logs, Prometheus/Micrometer metrics (<code>409</code> conflict ratio, approval SLA, idempotency replay rate), and Actuator readiness probes.</p>
+          </div>
+          <div class="step-card">
+            <strong>5. Transactional Outbox &amp; DLQ</strong>
+            <p class="muted" style="margin:6px 0 0;">Persist domain events in <code>outbox_events</code> atomically with decisions, relay to Kafka/EventBridge with consumer idempotency and Dead-Letter Queue replay.</p>
+          </div>
+          <div class="step-card">
+            <strong>6. Grounded Bedrock Copilot</strong>
+            <p class="muted" style="margin:6px 0 0;">Connect <code>PricingAdvisoryService</code> to Amazon Bedrock + DynamoDB isolated session memory + <code>pgvector</code> policy RAG with Bedrock Guardrails and strict HITL boundaries.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+        <h3>Step-by-Step Operational Workflow</h3>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div class="step-card">
+            <div><span class="step-num">1</span><strong>Select User Persona</strong></div>
+            <p class="muted">In the <a href="/">Live Console</a> header, choose <code>rm.anna</code> (RM), <code>reviewer.erik</code> (REVIEWER), or <code>viewer.sara</code> (INTERNAL). Every API request sends <code>X-User-Id</code>.</p>
+          </div>
+          <div class="step-card">
+            <div><span class="step-num">2</span><strong>Create Request (Idempotent)</strong></div>
+            <p class="muted">As <code>rm.anna</code>, pick an application (<code>APP-1001</code>..<code>APP-1003</code>), enter discount bps (<code>1..250</code> local, <code>1..200</code> prod) and reason. Reuse the same <code>Idempotency-Key</code> to test safe replay vs. <code>409</code> mismatch.</p>
+          </div>
+          <div class="step-card">
+            <div><span class="step-num">3</span><strong>Revise While PENDING</strong></div>
+            <p class="muted">As <code>rm.anna</code>, update discount bps via <code>PUT /api/v1/pricing-exceptions/{id}</code>. Business <code>version</code> increments (<code>v1 → v2</code>) and appends a <code>REVISED</code> history row.</p>
+          </div>
+          <div class="step-card">
+            <div><span class="step-num">4</span><strong>Inspect Advisory (HITL)</strong></div>
+            <p class="muted">Click <strong>Advisory</strong> (<code>GET .../advisory</code>) to view effective rate, GitOps policy band, and closest historical precedent. Strictly read-only (<code>advisoryOnly=true</code>).</p>
+          </div>
+          <div class="step-card">
+            <div><span class="step-num">5</span><strong>Approve or Decline</strong></div>
+            <p class="muted">Switch to <code>reviewer.erik</code> and submit <code>POST .../decision</code> with <code>expectedVersion</code>. Stale versions or already-decided items fail with <code>409 Conflict</code>.</p>
+          </div>
+          <div class="step-card">
+            <div><span class="step-num">6</span><strong>Audit, Lookup &amp; Copilot</strong></div>
+            <p class="muted">Inspect full history (<code>GET .../history</code>), fetch active discount (<code>GET /applications/{id}/approved-discount</code>), or ask the Talk-Back Copilot and download an <code>.ics</code> review invite.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+          <h3>GitOps Configuration Matrix</h3>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Property</th><th>local / dev</th><th>prod</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>app.pricing.max-discount-bps</code></td><td><code>250</code></td><td><code>200</code></td></tr>
+                <tr><td><code>app.pricing.standard-band-max-bps</code></td><td><code>50</code></td><td><code>40</code></td></tr>
+                <tr><td><code>app.pricing.elevated-band-max-bps</code></td><td><code>125</code></td><td><code>100</code></td></tr>
+                <tr><td><code>spring.h2.console.enabled</code></td><td><code>true</code></td><td><code>false</code></td></tr>
+                <tr><td><code>spring.jpa.properties.hibernate.format_sql</code></td><td><code>true</code></td><td><code>false</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted" style="margin:10px 0 0;">
+            Loaded via <code>spring.config.import</code> in <code>application.yml</code> from <code>gitops/config/base</code>, <code>environments/${APP_ENV:local}</code>, and Kubernetes ConfigMap <code>${GITOPS_CONFIG_FILE:/config/pricing-config.yml}</code>.
+          </p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+          <h3>Error Triage (<code>application/problem+json</code>)</h3>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Status</th><th>Root Cause</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><span class="badge badge-warn">400</span></td><td>Blank <code>Idempotency-Key</code>, missing <code>expectedVersion</code>, invalid <code>If-Match</code>, out-of-range bps</td><td>Fix headers/payload per <code>errors[]</code></td></tr>
+                <tr><td><span class="badge badge-err">401</span></td><td>Missing or unknown <code>X-User-Id</code></td><td>Use <code>rm.anna</code>, <code>reviewer.erik</code>, or <code>viewer.sara</code></td></tr>
+                <tr><td><span class="badge badge-err">403</span></td><td>Role not allowed (e.g., RM deciding or Reviewer creating)</td><td>Switch to authorized role</td></tr>
+                <tr><td><span class="badge badge-warn">404</span></td><td>Unknown ID or no <code>APPROVED</code> discount yet</td><td>Check <code>/api/v1/applications</code> or requests list</td></tr>
+                <tr><td><span class="badge badge-err">409</span></td><td>Idempotency mismatch, stale <code>expectedVersion</code>, immutable request, duplicate approval</td><td>Reload latest state (<code>GET /{id}</code>) before retrying</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+        <h3>Engineering Effort &amp; Time Breakdown (~140 mins Total)</h3>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <p class="muted" style="margin-top:0;">
+          Honest time breakdown across <strong>Core Assignment Scope (~45 mins)</strong> and <strong>Extended Architecture &amp; Bonus Features (~95 mins)</strong>,
+          accelerated by spec-driven AI generation (<code>AGENTS.md</code> + <code>specs/spec.md</code>) and verified by <code>.\mvnw.cmd test</code>.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Module / Feature</th><th>Key Artifacts</th><th>Time</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>1. Spec, Maven &amp; Config Foundation</strong></td><td><code>specs/spec.md</code>, <code>pom.xml</code>, <code>application.yml</code></td><td>~10 mins</td></tr>
+              <tr><td><strong>2. Flyway Schema &amp; Seed Data</strong></td><td><code>V1__init_schema.sql</code>, <code>V2__seed_data.sql</code></td><td>~5 mins</td></tr>
+              <tr><td><strong>3. Domain, Repos &amp; Core Service</strong></td><td><code>domain/*</code>, <code>PricingExceptionService</code>, <code>UserAuthService</code>, <code>GlobalExceptionHandler</code></td><td>~15 mins</td></tr>
+              <tr><td><strong>4. REST Controllers &amp; OpenAPI Interfaces</strong></td><td><code>*Api.java</code>, <code>*Controller.java</code>, <code>api/dto/*</code></td><td>~20 mins</td></tr>
+              <tr><td><strong>5. Automated Integration Tests</strong></td><td><code>PricingExceptionIntegrationTest.java</code> (7 tests)</td><td>~15 mins</td></tr>
+              <tr><td><strong>6. Static Zero-Build Web UI</strong></td><td><code>static/index.html</code></td><td>~15 mins</td></tr>
+              <tr><td><strong>7. Docker &amp; AWS Serverless Readiness</strong></td><td><code>docker/*</code>, <code>template.yaml</code>, <code>StreamLambdaHandler</code>, <code>ADR-003</code></td><td>~20 mins</td></tr>
+              <tr><td><strong>8. Grounded Advisory &amp; Talk-Back Copilot</strong></td><td><code>PricingAdvisoryService</code>, <code>PricingAssistantService</code>, <code>.ics</code> scheduler</td><td>~15 mins</td></tr>
+              <tr><td><strong>9. GitOps Config &amp; Manifests</strong></td><td><code>gitops/config/*</code>, <code>gitops/k8s/*</code>, <code>gitops/argocd/*</code></td><td>~12 mins</td></tr>
+              <tr><td><strong>10. Javadoc, ADRs &amp; Runbook Page</strong></td><td>48 documented Java files, <code>docs/operations/RUNBOOK.md</code>, <code>runbook.html</code>, Napkin diagram</td><td>~13 mins</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-toggle" role="button" tabindex="0" aria-expanded="true">
+        <h3>Run, Test, Docker &amp; AWS Commands</h3>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="card-body">
+        <div class="grid-3">
+          <div>
+            <strong>One-Command Local Launchers</strong>
+            <pre class="cmd">run.bat
+./run.sh
+.\mvnw.cmd test</pre>
+          </div>
+          <div>
+            <strong>Docker Compose</strong>
+            <pre class="cmd">docker compose -f docker/docker-compose.yml up --build</pre>
+          </div>
+          <div>
+            <strong>AWS Serverless (SAM + SnapStart)</strong>
+            <pre class="cmd">.\mvnw.cmd package -Paws
+sam deploy --guided</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const THEME_KEY = "pricing_ui_theme";
+    const VIEW_KEY = "pricing_ui_view";
+    const themeSelect = document.getElementById("themeSelect");
+    const viewSelect = document.getElementById("viewSelect");
+
+    function applyAppearance(theme, view) {
+      document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.setAttribute("data-view", view);
+      themeSelect.value = theme;
+      viewSelect.value = view;
+      localStorage.setItem(THEME_KEY, theme);
+      localStorage.setItem(VIEW_KEY, view);
+    }
+
+    function setCardCollapsed(card, collapsed) {
+      card.classList.toggle("collapsed", collapsed);
+      const toggle = card.querySelector(".card-toggle");
+      if (toggle) toggle.setAttribute("aria-expanded", String(!collapsed));
+    }
+
+    document.querySelectorAll(".card-toggle").forEach(toggle => {
+      const card = toggle.closest(".card");
+      toggle.addEventListener("click", (e) => {
+        if (e.target.closest("button, select, input, a, label")) return;
+        setCardCollapsed(card, !card.classList.contains("collapsed"));
+      });
+      toggle.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setCardCollapsed(card, !card.classList.contains("collapsed"));
+        }
+      });
+    });
+
+    document.getElementById("expandAllBtn").addEventListener("click", () => {
+      document.querySelectorAll(".card").forEach(c => setCardCollapsed(c, false));
+    });
+    document.getElementById("collapseAllBtn").addEventListener("click", () => {
+      document.querySelectorAll(".card").forEach(c => setCardCollapsed(c, true));
+    });
+
+    applyAppearance(
+      localStorage.getItem(THEME_KEY) || "nordic",
+      localStorage.getItem(VIEW_KEY) || "modern"
+    );
+    themeSelect.addEventListener("change", () => applyAppearance(themeSelect.value, viewSelect.value));
+    viewSelect.addEventListener("change", () => applyAppearance(themeSelect.value, viewSelect.value));
+  </script>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+  </script>
+</body>
+</html>

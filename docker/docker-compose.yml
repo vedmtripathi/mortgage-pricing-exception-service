@@ -1,0 +1,9 @@
+services:
+  pricing-exception-service:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: mortgage-pricing-exception-service:latest
+    container_name: mortgage-pricing-exception-service
+    ports:
+      - "8080:8080"

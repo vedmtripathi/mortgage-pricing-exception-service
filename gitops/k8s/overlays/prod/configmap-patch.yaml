@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pricing-exception-gitops-config
+data:
+  pricing-config.yml: |
+    server:
+      port: 8080
+    spring:
+      h2:
+        console:
+          enabled: false
+      jpa:
+        properties:
+          hibernate:
+            format_sql: false
+    app:
+      pricing:
+        max-discount-bps: 200
+        standard-band-max-bps: 40
+        elevated-band-max-bps: 100

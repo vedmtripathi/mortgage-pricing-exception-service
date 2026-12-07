@@ -1,0 +1,30 @@
+# Base GitOps-managed application configuration (source of truth in Git)
+server:
+  port: 8080
+
+spring:
+  application:
+    name: mortgage-pricing-exception-service
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  pricing:
+    max-discount-bps: 250
+    standard-band-max-bps: 50
+    elevated-band-max-bps: 125

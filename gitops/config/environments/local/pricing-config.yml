@@ -1,0 +1,19 @@
+# GitOps environment overrides for LOCAL runs (.\mvnw.cmd spring-boot:run / Docker)
+spring:
+  datasource:
+    url: jdbc:h2:mem:pricingdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: true
+
+app:
+  pricing:
+    max-discount-bps: 250
+    standard-band-max-bps: 50
+    elevated-band-max-bps: 125

@@ -1,0 +1,9 @@
+target/
+.aws-sam/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+docs/*.docx
+AGENTS.md
